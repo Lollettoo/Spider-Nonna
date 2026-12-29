@@ -1,0 +1,56 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Spider della nonna</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png">
+<style>
+*{box-sizing:border-box;margin:0}body{background:#17603f;color:#fff;font:18px system-ui,sans-serif;touch-action:manipulation;user-select:none}
+header{display:flex;flex-wrap:wrap;gap:8px;padding:8px;align-items:center}
+button,select{font:inherit;padding:10px 16px;border:0;border-radius:8px;background:#fff;color:#123}
+#info{margin-left:auto}#t{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;padding:4px;--w:calc((100vw - 44px)/10)}
+.col{position:relative;min-height:80vh}
+.c{position:absolute;left:0;width:var(--w);height:calc(var(--w)*1.4);background:#fff;color:#111;border:1px solid #555;border-radius:6px;padding:1px 3px;font:700 calc(var(--w)*.3)/1.1 system-ui;white-space:nowrap;overflow:hidden}
+.r{color:#c4161c}.b{background:repeating-linear-gradient(45deg,#274b8f 0 5px,#1d3a70 5px 10px)}.s{outline:4px solid #ffc400}
+.e{border:2px dashed #ffffff66;background:none}
+dialog{border:0;border-radius:12px;padding:20px;min-width:280px}td{padding:4px 10px}
+</style></head><body>
+<header><button id="new">Nuova partita</button><button id="deal"></button><button id="undo">Annulla</button><button id="st">Statistiche</button>
+<select id="suits"><option value="1">1 seme</option><option value="2">2 semi</option></select><span id="info"></span></header>
+<main id="t"></main><dialog id="d"></dialog>
+<script>
+const $=id=>document.getElementById(id),KEY='spiderNonna';
+const BASE={mode:2,stats:{1:{wins:18,total:21082,score:1195,time:320,moves:110},2:{wins:7789,total:8898952,score:1186,time:376,moves:119}}};
+let S=JSON.parse(JSON.stringify(BASE)),sel=null,hist=[];
+try{const v=localStorage.getItem(KEY);if(v)S=JSON.parse(v)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const R=['A',2,3,4,5,6,7,8,9,10,'J','Q','K'];
+function start(){const d=[];for(let i=0;i<104;i++)d.push({r:i%13,s:S.mode==1?0:Math.floor(i/13)%2,up:false});
+for(let i=103;i;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
+const c=[...Array(10)].map((_,i)=>d.splice(0,i<4?6:5));c.forEach(p=>p[p.length-1].up=true);
+S.g={c,stock:d,score:500,moves:0,time:0,done:0,mode:S.mode};sel=null;hist=[];save();draw()}
+const run=(p,i)=>p[i].up&&p.slice(i).every((x,k,a)=>!k||(x.s==a[0].s&&x.r==a[k-1].r-1));
+const fits=(card,to)=>!to.length||to[to.length-1].r==card.r+1;
+const snap=()=>{hist.push(JSON.stringify(S.g));if(hist.length>200)hist.shift()};
+function clean(){const g=S.g;g.c.forEach(p=>{const i=p.length-13;if(i>=0&&p[i].r==12&&run(p,i)){p.splice(i);g.done++;g.score+=100}if(p.length)p[p.length-1].up=true});
+if(g.done==8){const s=S.stats[g.mode];s.wins++;s.total+=g.score;s.score=Math.max(s.score,g.score);s.time=Math.min(s.time,g.time);s.moves=Math.min(s.moves,g.moves);g.done=9;hist=[];save();show('<h2>Hai vinto!</h2><p>Punteggio '+g.score+'</p>')}}
+function move(a,i,b){const g=S.g;if(a==b||!fits(g.c[a][i],g.c[b]))return false;snap();g.c[b].push(...g.c[a].splice(i));g.moves++;g.score--;sel=null;clean();save();draw();return true}
+function tap(a,i){const g=S.g;if(g.done>8)return;
+if(sel){const [x,y]=sel;if(x!=a&&move(x,y,a))return;if(x==a&&y==i){const c=g.c[x][y],to=[...g.c.keys()].filter(b=>b!=x&&fits(c,g.c[b]));
+const best=to.find(b=>g.c[b].length&&g.c[b].at(-1).s==c.s)??to.find(b=>g.c[b].length)??to[0];if(best!==undefined&&move(x,y,best))return;sel=null;return draw()}}
+sel=i>=0&&run(g.c[a],i)?[a,i]:null;draw()}
+const time=t=>(t/60|0)+':'+String(t%60).padStart(2,'0');
+function draw(){const g=S.g,t=$('t');t.innerHTML='';const w=(innerWidth-44)/10;
+g.c.forEach((p,a)=>{const col=document.createElement('div');col.className='col';col.onclick=()=>tap(a,-1);
+if(!p.length)col.innerHTML='<div class="c e"></div>';
+const need=p.slice(0,-1).reduce((n,x)=>n+(x.up?.42:.16),0)*w,k=Math.min(1,Math.max(.2,(innerHeight-90-w*1.4)/(need||1)));let y=0;
+p.forEach((x,i)=>{const e=document.createElement('div');e.className='c'+(x.up?(x.s?' r':''):' b')+(sel&&sel[0]==a&&i>=sel[1]?' s':'');e.style.top=y+'px';
+if(x.up)e.textContent=R[x.r]+(x.s?'♥':'♠');e.onclick=ev=>{ev.stopPropagation();tap(a,i)};col.append(e);y+=w*(x.up?.42:.16)*k});t.append(col)});
+$('deal').textContent='Dai carte ('+g.stock.length/10+')';$('suits').value=S.mode;info()}
+const info=()=>$('info').textContent=`Punti ${S.g.score}  Mosse ${S.g.moves}  Tempo ${time(S.g.time)}  Scale ${Math.min(S.g.done,8)}/8`;
+function show(h){const d=$('d');d.innerHTML=h+'<p><button onclick="d.close()">Chiudi</button></p>';d.showModal()}
+$('new').onclick=()=>{if(S.g.moves&&S.g.done<9){$('d').innerHTML='<p>Lasciare questa partita?</p><p><button id="y">Sì, nuova</button> <button onclick="d.close()">No</button></p>';$('d').showModal();$('y').onclick=()=>{$('d').close();start()}}else start()};
+$('deal').onclick=()=>{const g=S.g;if(!g.stock.length||g.done>8)return;if(g.c.some(p=>!p.length))return show('<p>Riempi prima le colonne vuote.</p>');snap();g.c.forEach(p=>p.push({...g.stock.pop(),up:true}));g.moves++;g.score--;sel=null;clean();save();draw()};
+$('undo').onclick=()=>{if(!hist.length||S.g.done>8)return;const {time,score,moves}=S.g;S.g=JSON.parse(hist.pop());Object.assign(S.g,{time,score:score-1,moves:moves+1});sel=null;save();draw()};
+$('st').onclick=()=>show('<h2>Statistiche</h2>'+[1,2].map(m=>{const s=S.stats[m];return`<h3>${m==1?'1 seme':'2 semi'}</h3><table><tr><td>Vittorie<td>${s.wins}<tr><td>Miglior punteggio<td>${s.score}<tr><td>Punteggio medio<td>${Math.round(s.total/s.wins)}<tr><td>Miglior tempo<td>${time(s.time)}<tr><td>Meno mosse<td>${s.moves}</table>`}).join(''));
+$('suits').onchange=e=>{S.mode=+e.target.value;save();show('<p>Vale dalla prossima partita.</p>')};
+setInterval(()=>{if(S.g.moves&&S.g.done<9&&!document.hidden){S.g.time++;info();save()}},1000);
+onresize=draw;S.g?draw():start();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
