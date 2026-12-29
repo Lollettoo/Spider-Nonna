@@ -41,14 +41,21 @@ dialog{background:linear-gradient(#8d0f18,#4a060c);color:#fff;border:3px solid #
 #tt{width:min(92%,62vh);margin-bottom:2vh;filter:drop-shadow(0 6px 4px #0008)}
 #home nav button{width:min(380px,90%);font-size:clamp(17px,3vh,24px);padding:1.3vh}#home nav .big{font-size:clamp(20px,4vh,32px);padding:2vh}
 @media (orientation:portrait){#home{grid-template-columns:1fr;align-content:center}#ph{max-width:min(100%,48vh)}#tt{width:min(80%,36vh)}}
+.c.k{filter:brightness(.74)}
+button,select,#home nav button{background:#fff8f2;color:#6e0710;border:0;border-radius:14px;box-shadow:0 4px 12px #0006;font-weight:700}button:active{transform:translateY(2px);box-shadow:0 1px 4px #0006}option{background:#fff8f2}
+#home nav .big,#wn{background:#ffd75e;color:#3a0409}
+dialog{background:#24060a;border:1px solid #fff4;box-shadow:0 20px 60px #000a}
+#w{width:min(440px,92vw);max-height:94vh}#w h1{color:#ffd75e;font:800 clamp(30px,6vh,44px) Georgia,serif}#w table{width:100%}#w td{padding:2px 10px}#w h3{margin-top:10px}#wn{width:100%;margin-top:14px;font-size:24px;padding:14px}
+dialog{margin:auto}
+.big .c{font-size:calc(var(--w)*.42)}#fx i{position:fixed;top:0;font-style:normal;font-size:30px;pointer-events:none}#o{max-height:96vh}#o p{margin:6px 0}
 </style></head><body>
 <header><button id="menu">Menu</button><button id="new">Nuova partita</button><button id="hint">Suggerimento</button><button id="undo">Annulla</button><button id="st">Statistiche</button>
 <span id="info"></span></header>
 <main id="t"></main><div id="stock"></div><div id="home"><img id="ph" src="nonna.jpg" alt="Nonna"><nav><img id="tt" src="titolo.png" alt="Pozzi Spider">
 <button id="cont" class="big">▶ Continua la partita</button><button id="hn">✚ Nuova partita</button><button id="hs">★ Statistiche</button><button id="ho">⚙ Opzioni</button><button id="inf">ℹ Crediti</button></nav></div>
 <dialog id="o"><h2>Opzioni</h2><p>Semi <select id="suits"><option value="1">1 seme</option><option value="2">2 semi</option><option value="4">4 semi</option></select><br><small>Vale dalla prossima partita</small></p>
-<p>Tema <select id="th"><option value="">Rosso</option><option value="verde">Verde</option><option value="blu">Blu</option><option value="legno">Legno</option></select></p><p><label><input type="checkbox" id="au"> Suoni</label></p><p><label><input type="checkbox" id="lh"> Mazzo a sinistra (mancini)</label></p><p><label><input type="checkbox" id="anim"> Animazione delle carte</label></p><p><label><input type="checkbox" id="tm"> Mostra tempo e mosse</label></p><p><b>Creato da LOLLO</b></p><button onclick="o.close()">Chiudi</button></dialog>
-<dialog id="d"></dialog>
+<p>Tema <select id="th"><option value="">Rosso</option><option value="verde">Verde</option><option value="blu">Blu</option><option value="legno">Legno</option></select></p><p><label><input type="checkbox" id="big"> Numeri grandi</label></p><p><label><input type="checkbox" id="au"> Suoni</label></p><p><label><input type="checkbox" id="lh"> Mazzo a sinistra (mancini)</label></p><p><label><input type="checkbox" id="anim"> Animazione delle carte</label></p><p><label><input type="checkbox" id="tm"> Mostra tempo e mosse</label></p><p><button id="bk">Salva backup</button> <button id="rs">Ripristina</button><input type="file" id="file" accept=".json,application/json" hidden></p><p><b>Creato da LOLLO</b></p><button onclick="o.close()">Chiudi</button></dialog>
+<dialog id="d"></dialog><dialog id="w"><h1>Brava nonna! 🎉</h1><div id="fx"></div><div id="wb"></div><button id="wn">Nuova partita</button></dialog>
 <script>
 const $=id=>document.getElementById(id),KEY='spiderNonna';
 const BASE={mode:2,stats:{1:{wins:18,total:21082,score:1195,time:320,moves:110},2:{wins:7789,total:8898952,score:1186,time:376,moves:119}}};
@@ -63,11 +70,17 @@ function start(){const d=[];for(let i=0;i<104;i++)d.push({r:i%13,s:Math.floor(i/
 for(let i=103;i;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
 const c=[...Array(10)].map((_,i)=>d.splice(0,i<4?6:5));c.forEach(p=>p[p.length-1].up=true);
 S.g={c,stock:d,score:500,moves:0,time:0,done:0,mode:S.mode};sel=null;hist=[];save();draw()}
-const run=(p,i)=>p[i].up&&p.slice(i).every((x,k,a)=>!k||(x.r==a[k-1].r-1));
+const run=(p,i)=>p[i].up&&p.slice(i).every((x,k,a)=>!k||(x.s==a[0].s&&x.r==a[k-1].r-1));
 const fits=(card,to)=>!to.length||to[to.length-1].r==card.r+1;
 const snap=()=>{hist.push(JSON.stringify(S.g));if(hist.length>200)hist.shift()};
 function clean(){const g=S.g;g.c.forEach(p=>{const i=p.length-13;if(i>=0&&p[i].r==12&&run(p,i)&&p.slice(i).every(x=>x.s==p[i].s)){p.splice(i);g.done++;g.score+=100;[523,659,784,1047].forEach((f,n)=>snd(f,.25,.1+n*.12))}if(p.length)p[p.length-1].up=true});
-if(g.done==8){const s=S.stats[g.mode];s.wins++;s.total+=g.score;s.score=Math.max(s.score,g.score);s.time=s.time?Math.min(s.time,g.time):g.time;s.moves=s.moves?Math.min(s.moves,g.moves):g.moves;g.done=9;hist=[];save();show('<h2>Hai vinto!</h2><p>Punteggio '+g.score+'</p>')}}
+if(g.done==8){const s=S.stats[g.mode];s.wins++;s.total+=g.score;s.score=Math.max(s.score,g.score);s.time=s.time?Math.min(s.time,g.time):g.time;s.moves=s.moves?Math.min(s.moves,g.moves):g.moves;g.done=9;hist=[];save();win()}}
+function win(){const g=S.g,s=S.stats[g.mode],row=(a,b)=>'<tr><td>'+a+'<td>'+b;
+$('wb').innerHTML='<h3>Questa partita</h3><table>'+row('Punteggio',g.score)+row('Tempo',time(g.time))+row('Mosse',g.moves)+'</table><h3>Le tue statistiche, '+(g.mode==1?'1 seme':g.mode+' semi')+'</h3><table>'+row('Vittorie',s.wins)+row('Miglior punteggio',s.score)+row('Punteggio medio',Math.round(s.total/s.wins))+row('Miglior tempo',time(s.time))+row('Meno mosse',s.moves)+'</table>';
+if(!$('w').open){$('w').showModal();party()}}
+function party(){const f=$('fx');f.innerHTML='';if(S.noanim)return;for(let i=0;i<90;i++){const e=document.createElement('i');e.textContent=SU[i%4];e.style.cssText='left:'+Math.random()*100+'vw;color:'+['#ffd75e','#ff4d5a','#fff','#6fd3ff'][i%4|0];f.append(e);
+e.animate([{transform:'translateY(-10vh)'},{transform:`translateY(115vh) translateX(${Math.random()*120-60}px) rotate(${Math.random()*720}deg)`}],{duration:2200+Math.random()*1800,delay:Math.random()*900,fill:'both'})}
+[523,659,784,659,784,1047].forEach((n,i)=>snd(n,.22,.6+i*.14))}
 function move(a,i,b){const g=S.g;if(a==b||!fits(g.c[a][i],g.c[b]))return false;snap();g.c[b].push(...g.c[a].splice(i));g.moves++;g.score--;sel=null;snd(440);clean();save();draw();return true}
 function tap(a,i){if(busy)return;const g=S.g;if(g.done>8)return;
 if(sel){const [x,y]=sel;if(x!=a&&move(x,y,a))return;if(x==a&&y==i){const c=g.c[x][y],to=[...g.c.keys()].filter(b=>b!=x&&fits(c,g.c[b]));
@@ -77,19 +90,25 @@ const time=t=>(t/60|0)+':'+String(t%60).padStart(2,'0');
 function draw(){const g=S.g,t=$('t');t.innerHTML='';const w=(innerWidth-44)/10;
 g.c.forEach((p,a)=>{const col=document.createElement('div');col.className='col';col.onclick=()=>tap(a,-1);
 if(!p.length)col.innerHTML='<div class="c e"></div>';
-const need=p.slice(0,-1).reduce((n,x)=>n+(x.up?.42:.16),0)*w,k=Math.min(1,Math.max(.2,(innerHeight-90-w*2.8)/(need||1)));let y=0;
-p.forEach((x,i)=>{const e=document.createElement('div');e.className='c'+(x.up?(x.s%2?' r':''):' b')+(sel&&sel[0]==a&&i>=sel[1]?' s':'');e.style.top=y+'px';
-if(x.up)e.innerHTML=R[x.r]+'<i>'+SU[x.s]+'</i><em>'+SU[x.s]+'</em>';e.onclick=ev=>ev.stopPropagation();e.onpointerdown=ev=>grab(ev,a,i);col.append(e);y+=w*(x.up?.42:.16)*k});t.append(col)});
+const need=p.slice(0,-1).reduce((n,x)=>n+(x.up?(S.big?.56:.42):.16),0)*w,k=Math.min(1,Math.max(.2,(innerHeight-90-w*2.8)/(need||1)));let y=0;
+p.forEach((x,i)=>{const e=document.createElement('div');e.className='c'+(x.up?(x.s%2?' r':'')+(run(p,i)?'':' k'):' b')+(sel&&sel[0]==a&&i>=sel[1]?' s':'');e.style.top=y+'px';
+if(x.up)e.innerHTML=R[x.r]+'<i>'+SU[x.s]+'</i><em>'+SU[x.s]+'</em>';e.onclick=ev=>ev.stopPropagation();e.onpointerdown=ev=>grab(ev,a,i);col.append(e);y+=w*(x.up?(S.big?.56:.42):.16)*k});t.append(col)});
 const st=$('stock');st.innerHTML='';for(let n=0;n<g.stock.length/10;n++){const m=document.createElement('div');m.className='c b';m.style.left=(S.lefty?n:-n)*10+'px';m.onclick=deal;st.append(m)}$('suits').value=S.mode;info()}
 const info=()=>$('info').textContent=`Punti ${S.g.score}  ${S.hidetm?'':'Mosse '+S.g.moves+'  Tempo '+time(S.g.time)+'  '}Scale ${Math.min(S.g.done,8)}/8`;
 function show(h){const d=$('d');d.innerHTML=h+'<p><button onclick="d.close()">Chiudi</button></p>';d.showModal()}
-const play=()=>{$('home').hidden=true;draw()};
+const play=()=>{$('home').hidden=true;draw();if(S.g.done>8)win()};
+$('w').oncancel=e=>e.preventDefault();$('wn').onclick=()=>{$('w').close();start();play()};$('w').onclose=()=>{if(S.g.done>8&&$('home').hidden)win()};
 function newGame(){if(busy)return;const go=()=>{start();play()};if(S.g.moves&&S.g.done<9){show('<p>Lasciare questa partita?</p><p><button id="y">Sì, nuova</button></p>');$('y').onclick=()=>{$('d').close();go()}}else go()}
 $('new').onclick=$('hn').onclick=newGame;
 $('cont').onclick=play;$('menu').onclick=()=>{if(!busy)$('home').hidden=false};$('ho').onclick=()=>$('o').showModal();
-const look=()=>document.body.className=(S.theme||'')+(S.lefty?' lh':'');look();$('th').value=S.theme||'';$('lh').checked=!!S.lefty;
+const look=()=>document.body.className=(S.theme||'')+(S.lefty?' lh':'')+(S.big?' big':'');look();$('th').value=S.theme||'';$('lh').checked=!!S.lefty;
 $('th').onchange=e=>{S.theme=e.target.value;save();look()};$('lh').onchange=e=>{S.lefty=e.target.checked;save();look();draw()};
 $('inf').onclick=()=>show('<h2>Pozzi Spider</h2><p>Creato da LOLLO</p>');
+const big=()=>document.body.classList.toggle('big',!!S.big);$('big').checked=!!S.big;$('big').onchange=e=>{S.big=e.target.checked;save();big();draw()};
+$('bk').onclick=()=>{save();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='pozzi-spider-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click()};
+$('rs').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const n=JSON.parse(await f.text());if(![1,2,4].every(m=>Number.isFinite(n.stats[m].wins))||!n.g.c)throw 0;
+show('<p>Sostituire partita e statistiche con quelle del backup?</p><p><button id="ok">Sì, ripristina</button></p>');$('ok').onclick=()=>{try{localStorage.setItem(KEY,JSON.stringify(n));location.reload()}catch(x){show('<p>Ripristino non riuscito.</p>')}}}catch(x){show('<p>Questo file non è un backup di Pozzi Spider.</p>')}};
 $('au').checked=!S.mute;$('au').onchange=e=>{S.mute=!e.target.checked;save();snd(440)};
 $('anim').checked=!S.noanim;$('tm').checked=!S.hidetm;$('suits').value=S.mode;
 $('anim').onchange=e=>{S.noanim=!e.target.checked;save()};$('tm').onchange=e=>{S.hidetm=!e.target.checked;save();info()};
